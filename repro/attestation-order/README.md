@@ -4,7 +4,7 @@ A reproduction for Kyverno's `ImageValidatingPolicy`, the policy type this repos
 
 It is not one of this repository's checks. It runs when started by hand, in [`.github/workflows/attestation-order-repro.yml`](../../.github/workflows/attestation-order-repro.yml):
 
-1. Build one image and attest it twice with cosign v3.1.3, keyless, with the same predicate type: `{"which": "first"}`, then `{"which": "second"}`.
+1. Build one image and attest it twice with cosign v3.1.6, keyless, with the same predicate type: `{"which": "first"}`, then `{"which": "second"}`.
 2. Start kind with the Kyverno this repository pins (`scripts/install-kyverno.sh`) and apply [`policy.yaml`](policy.yaml), which verifies the attestations and admits a pod only when `extractPayload()` returns the one that says `second`, the newer.
 3. Put the two bundles in the index newest last, restart Kyverno's admission controller so nothing is cached, and ask the API server about a pod with the image (server-side dry run).
 4. Put them newest first, restart, ask again.
