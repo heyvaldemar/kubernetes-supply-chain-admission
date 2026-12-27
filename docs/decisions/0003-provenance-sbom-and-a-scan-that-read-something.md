@@ -73,7 +73,7 @@ FAIL  stripped: expected a refusal saying 'every image carries a signed scan tha
 
 The run sends every pod it expects refused as a server-side dry run, which goes through the same admission. `images/unreadable`, busybox, was refused in the same run: Trivy detects no operating system in it and reports no results, which is the case this record began with.
 
-The policy now requires packages in that result: `t.Class == 'os-pkgs' && has(t.Packages) && size(t.Packages) > 0`. Both images are published every day, signed and attested like the demo image, and the e2e run requires both refused beside the demo image admitted. `scripts/validate.sh` fails on a scan rule that does not count the packages, and a plant restores the old one.
+The policy now requires packages in that result: `t.Class == 'os-pkgs' && has(t.Packages) && size(t.Packages) > 0`. Both images are published every day, signed and attested like the demo image, and the e2e run requires both refused beside the demo image admitted, as [run 52130045088](https://github.com/heyvaldemar/kubernetes-supply-chain-admission/actions/runs/52130045088) was the first to show. `scripts/validate.sh` fails on a scan rule that does not count the packages, and a plant restores the old one.
 
 The check this record offered in [discussion #11403](https://github.com/aquasecurity/trivy/discussions/11403), and the note it became in Trivy's documentation ([aquasecurity/trivy#11705](https://github.com/aquasecurity/trivy/pull/11705), merged on 2026-12-23), have the same gap. They name `Metadata.OS` and a result of class `os-pkgs`, and a report on `images/stripped` has both.
 

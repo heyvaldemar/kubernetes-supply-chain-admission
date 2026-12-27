@@ -38,7 +38,7 @@ Every line is a check in `tests/e2e/run.sh` on a fresh cluster, or in `scripts/v
 
 ## What the run reports
 
-From [run 40524098810](https://github.com/heyvaldemar/kubernetes-supply-chain-admission/actions/runs/40524098810), against the images published that day:
+From [run 52130045088](https://github.com/heyvaldemar/kubernetes-supply-chain-admission/actions/runs/52130045088), against the images published that day:
 
 ```text
 PASS  by-tag: refused (images come from ghcr.io/heyvaldemar/kubernetes-supply-chain-admission/, by digest)
@@ -48,6 +48,8 @@ PASS  no-sbom: refused (every image carries a signed CycloneDX SBOM)
 PASS  no-scan: refused (every image carries a signed scan that read its operating system's packages and found nothing critical)
 PASS  other-signer: refused (images come from ghcr.io/heyvaldemar/kubernetes-supply-chain-admission/)
 PASS  signed: admitted and running
+PASS  stripped: refused (every image carries a signed scan that read its operating system's packages and found nothing critical)
+PASS  unreadable: refused (every image carries a signed scan that read its operating system's packages and found nothing critical)
 PASS  unsigned: refused (every image is signed by this repository's publish workflow on main)
 PASS  volume-elsewhere: refused (images come from ghcr.io/heyvaldemar/kubernetes-supply-chain-admission/, by digest)
 PASS  volume-unsigned: refused (every image is signed by this repository's publish workflow on main)
