@@ -1,0 +1,27 @@
+# expect: every image carries a signed scan that read its operating system's packages and found nothing critical
+# Signed by the publish workflow, with provenance, an SBOM and a scan. Trivy
+# detected no operating system in the image, so the scan has no result of class
+# os-pkgs.
+apiVersion: v1
+kind: Pod
+metadata:
+  name: unreadable
+  namespace: workloads
+spec:
+  automountServiceAccountToken: false
+  securityContext:
+    runAsNonRoot: true
+    runAsUser: 65534
+    seccompProfile:
+      type: RuntimeDefault
+  containers:
+    - name: app
+      image: IMAGE_UNREADABLE
+      resources:
+        requests: {cpu: 10m, memory: 16Mi}
+        limits: {memory: 32Mi}
+      securityContext:
+        allowPrivilegeEscalation: false
+        readOnlyRootFilesystem: true
+        capabilities:
+          drop: [ALL]

@@ -6,7 +6,8 @@
 #   images        every image this repository builds on or runs is by digest
 #                 (the plants are excluded: one of them is a tag on purpose)
 #   policy        the image policy pins one exact signer, denies, fails closed,
-#                 and requires a digest and all four checks
+#                 and requires a digest, all four checks and a scan that
+#                 lists packages
 #
 # With no arguments every check runs. tests/static/plants.tsv shows each
 # check the violation it exists for (tests/static/plant_violations.py).
@@ -62,6 +63,11 @@ text = " ".join(v["expression"] for v in spec.get("validations", []))
 for name in ("attestors.publisher", "attestations.provenance", "attestations.sbom", "attestations.scan"):
     if name not in text:
         bad.append(f"no validation uses {name}")
+# A scan counts only when it lists packages (ADR 3): for an image whose package
+# database is gone, Trivy writes a result of class os-pkgs with none in it.
+scan = " ".join(" ".join(v["expression"].split()) for v in spec.get("validations", []) if "attestations.scan" in v["expression"])
+if "exists(t, t.Class == 'os-pkgs' && has(t.Packages) && size(t.Packages) > 0)" not in scan:
+    bad.append("a scan that lists no operating system packages would pass as a clean one")
 # Every image a pod uses (ADR 6): each validation reads containers, init
 # containers, ephemeral containers and image volumes, Kyverno extracts the
 # volumes, and the policy sees kubectl debug's subresource.

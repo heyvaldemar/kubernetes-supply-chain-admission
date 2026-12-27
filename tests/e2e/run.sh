@@ -7,8 +7,10 @@
 #      holds today filled in: the signed image (provenance, SBOM, a clean
 #      scan) admitted and running; the unsigned image, the one with a
 #      critical vulnerability, a reference by tag, an image signed by
-#      someone else, and three signed images that each lack one attestation
-#      (provenance, SBOM, scan) each refused, for the reason the plant names;
+#      someone else, three signed images that each lack one attestation
+#      (provenance, SBOM, scan), and two signed images whose scan lists no
+#      operating system packages (one with no such result, one with an empty
+#      one) each refused, for the reason the plant names;
 #      and beside the signed image, an init container nobody signed, an
 #      image nobody signed mounted as a volume, and a volume from another
 #      registry, each refused: every image a pod uses meets the same bar
@@ -120,7 +122,9 @@ VULNERABLE="$REPO/vulnerable@$(digest_of "$REPO/vulnerable:latest")"
 NO_PROVENANCE="$REPO/no-provenance@$(digest_of "$REPO/no-provenance:latest")"
 NO_SBOM="$REPO/no-sbom@$(digest_of "$REPO/no-sbom:latest")"
 NO_SCAN="$REPO/no-scan@$(digest_of "$REPO/no-scan:latest")"
-for ref in "$APP" "$UNSIGNED" "$VULNERABLE" "$NO_PROVENANCE" "$NO_SBOM" "$NO_SCAN"; do
+UNREADABLE="$REPO/unreadable@$(digest_of "$REPO/unreadable:latest")"
+STRIPPED="$REPO/stripped@$(digest_of "$REPO/stripped:latest")"
+for ref in "$APP" "$UNSIGNED" "$VULNERABLE" "$NO_PROVENANCE" "$NO_SBOM" "$NO_SCAN" "$UNREADABLE" "$STRIPPED"; do
   [[ "$ref" == *@sha256:* ]] || { echo "could not resolve $ref; has the publish workflow run?" >&2; exit 1; }
 done
 
@@ -131,7 +135,7 @@ for plant in "$HERE"/plants/*.yaml; do
   expect="$(sed -n 's/^# expect: //p' "$plant")"
   sed -e "s#IMAGE_APP#$APP#" -e "s#IMAGE_UNSIGNED#$UNSIGNED#" -e "s#IMAGE_VULNERABLE#$VULNERABLE#" \
     -e "s#IMAGE_NO_PROVENANCE#$NO_PROVENANCE#" -e "s#IMAGE_NO_SBOM#$NO_SBOM#" -e "s#IMAGE_NO_SCAN#$NO_SCAN#" \
-    -e "s#IMAGE_OTHER#$OTHER#" \
+    -e "s#IMAGE_UNREADABLE#$UNREADABLE#" -e "s#IMAGE_STRIPPED#$STRIPPED#" -e "s#IMAGE_OTHER#$OTHER#" \
     "$plant" >"$WORK/$name.yaml"
   if [ "$expect" = admitted ]; then
     if apply_once_more "$name" "$WORK/$name.err" -f "$WORK/$name.yaml" &&
