@@ -26,6 +26,10 @@ jobs:
     name: Fresh cluster, every check
     runs-on: ubuntu-latest
     timeout-minutes: 30
+    permissions:
+      contents: read
+      # Read the publish run this push started.
+      actions: read
     steps:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -39,6 +43,16 @@ jobs:
         uses: sigstore/cosign-installer@881c63bd87e38389154debd8331404ce7ca8a3ab # v4.1.4
         with:
           cosign-release: v3.1.6
+
+      # A push that changes the images starts the publish run at the same
+      # second. Reading the registry while it signs finds two bundles of a
+      # kind. A publish run that failed fails this step.
+      - name: Wait for the publish run this push started
+        if: github.event_name == 'push'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          COMMIT: ${{ github.sha }}
+        run: python3 scripts/wait-for-publish.py "$COMMIT"
 
       - name: Verify the published images without a cluster
         run: ./scripts/verify-published.sh
