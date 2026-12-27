@@ -4,6 +4,10 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+### Added
+
+- Two more published images, `unreadable` and `stripped`, signed by the publish workflow like `app`, each with provenance, an SBOM and a scan that lists no operating system packages. `unreadable` is busybox, where Trivy detects no operating system and reports no results. `stripped` is the app's Alpine with its package database deleted, where Trivy detects Alpine and reports a result of class `os-pkgs` with no packages in it. They exist so the e2e can show the policy's answer to each. Published first, alone: the e2e reads what main's publish run pushed last, so the plants follow once that run has finished. `stripped` is built with fixed timestamps, so it keeps one digest from day to day like the other signed images. The README's list of demo images, which still named three, names all eight.
+
 ### Changed
 
 - kubectl 1.37.3 (from 1.37.2) in `tools.lock`, released 2026-11-25. Both binaries hash as dl.k8s.io's `.sha256` files say, and their cosign signatures (`.sig` and `.cert`) verify against krel-staging@k8s-releng-prod.iam.gserviceaccount.com. The scheduled freshness check has failed on this pin since 2026-12-07.

@@ -9,6 +9,9 @@ name: Publish the demo images
 #   app, vulnerable                    signed, all three attestations
 #   no-provenance, no-sbom, no-scan    signed, every attestation but the one
 #                                      in the name: each must be refused for it
+#   unreadable, stripped               signed, all three attestations, and a
+#                                      scan with no operating system packages
+#                                      in it: each must be refused for that
 #   unsigned                           pushed and never signed
 #
 # The scan is re-run and re-attested every day, so the attestation the
@@ -72,18 +75,28 @@ jobs:
       - name: Build and push the images
         run: |
           mkdir -p "$RUNNER_TEMP/out"
-          for name in app unsigned vulnerable no-provenance no-sbom no-scan; do
+          for name in app unsigned vulnerable no-provenance no-sbom no-scan unreadable stripped; do
             # The three partial images are one Dockerfile with a label that
             # names what each lacks, so each has its own digest.
             case "$name" in
               no-*) context=images/partial; lacks="${name#no-}" ;;
               *) context="images/$name"; lacks="" ;;
             esac
+            # Every signed image builds to the same digest each day, so its
+            # signatures replace yesterday's instead of piling up on new
+            # digests. stripped is the only signed one with a step that
+            # changes files, so its timestamps are fixed.
+            output=type=image,push=true
+            epoch=()
+            if [ "$name" = stripped ]; then
+              output+=,rewrite-timestamp=true
+              epoch=(--build-arg SOURCE_DATE_EPOCH=0)
+            fi
             # One manifest list per image, no BuildKit attestations of its
             # own: the attestations this repository vouches for are the ones
             # signed below.
-            docker buildx build --push --platform linux/amd64,linux/arm64 \
-              --provenance=false --sbom=false --build-arg "LACKS=$lacks" \
+            docker buildx build --output "$output" --platform linux/amd64,linux/arm64 \
+              --provenance=false --sbom=false --build-arg "LACKS=$lacks" "${epoch[@]}" \
               --metadata-file "$RUNNER_TEMP/out/$name.json" \
               -t "$IMAGE/$name:latest" "$context"
             digest="$(python3 -c 'import json,sys; print(json.load(open(sys.argv[1]))["containerimage.digest"])' "$RUNNER_TEMP/out/$name.json")"
@@ -92,14 +105,14 @@ jobs:
 
       - name: Sign every image but unsigned with this workflow's identity
         run: |
-          for name in app vulnerable no-provenance no-sbom no-scan; do
+          for name in app vulnerable no-provenance no-sbom no-scan unreadable stripped; do
             ref="$(awk -v n="$name" '$1 == n {print $2}' "$RUNNER_TEMP/out/digests")"
             cosign sign --yes "$ref"
           done
 
       - name: Attest SBOM, provenance and scan
         run: |
-          for name in app vulnerable no-provenance no-sbom no-scan; do
+          for name in app vulnerable no-provenance no-sbom no-scan unreadable stripped; do
             ref="$(awk -v n="$name" '$1 == n {print $2}' "$RUNNER_TEMP/out/digests")"
             out="$RUNNER_TEMP/out/$name"
             mkdir -p "$out"
