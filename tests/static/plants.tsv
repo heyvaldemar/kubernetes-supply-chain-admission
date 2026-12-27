@@ -11,3 +11,4 @@
 "policies/registry-allowlist.yaml"	"        object.spec.?volumes.orValue([]).filter(v, has(v.image)).map(v, v.image.reference)"	"        []"	"policy"	"a registry allowlist that does not read image volumes"
 "policies/registry-allowlist.yaml"	"        resources: [pods, pods/ephemeralcontainers]"	"        resources: [pods]"	"policy"	"a registry allowlist that never sees kubectl debug"
 "policies/kyverno-guard.yaml"	"        resources: [pods, pods/ephemeralcontainers]"	"        resources: [pods]"	"policy"	"a guard that lets kubectl debug add a container while Kyverno is away"
+"policies/verify-images.yaml"	"t.Class == 'os-pkgs' && has(t.Packages) && size(t.Packages) > 0)"	"t.Class == 'os-pkgs')"	"policy"	"a scan rule that does not count the packages"

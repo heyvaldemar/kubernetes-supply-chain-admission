@@ -6,7 +6,9 @@
 #   - signed SLSA provenance that says it was built from this repository
 #   - a signed CycloneDX SBOM
 #   - a signed vulnerability scan that read an operating system's packages
-#     and found nothing critical
+#     and found nothing critical. The packages are counted: for an image whose
+#     package database is gone, Trivy writes a result of class os-pkgs with
+#     none in it (ADR 3, 2026-12-27)
 #   - a reference by digest, so what was verified is what runs
 #
 # Every image in the pod is matched (glob "*"): an image from anywhere else,
@@ -97,6 +99,6 @@ spec:
     - expression: >-
         (images.containers + images.initContainers + images.ephemeralContainers + images.volumes).map(image, verifyAttestationSignatures(image, attestations.scan, [attestors.publisher])).all(n, n > 0) &&
         (images.containers + images.initContainers + images.ephemeralContainers + images.volumes).map(image, extractPayload(image, attestations.scan).predicate.scanner.result).all(r,
-          has(r.Results) && r.Results.exists(t, t.Class == 'os-pkgs') &&
+          has(r.Results) && r.Results.exists(t, t.Class == 'os-pkgs' && has(t.Packages) && size(t.Packages) > 0) &&
           r.Results.all(t, !has(t.Vulnerabilities) || t.Vulnerabilities.all(v, v.Severity != 'CRITICAL')))
       message: every image carries a signed scan that read its operating system's packages and found nothing critical

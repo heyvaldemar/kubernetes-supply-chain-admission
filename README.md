@@ -28,6 +28,7 @@ Every line is a check in `tests/e2e/run.sh` on a fresh cluster, or in `scripts/v
 | An image the build did not sign is refused | the unsigned image, pushed by the same workflow, refused for its signature |
 | A signed image with a critical vulnerability is refused | the signed and attested image whose scan found CVE-2021-36159 refused for its scan |
 | A signed image is refused without each attestation | three images the publish workflow signs and then leaves one attestation off, refused for the one each lacks: provenance, SBOM, scan |
+| A signed image whose scan read no packages is refused | two images the publish workflow signs and attests like the demo image, each refused for its scan: busybox, where Trivy detects no operating system, and Alpine with its package database deleted, where Trivy names the operating system and lists no packages. Until 2026-12-27 the second was admitted ([ADR 3](docs/decisions/0003-provenance-sbom-and-a-scan-that-read-something.md)) |
 | An image signed by someone else is refused | an image signed by Sigstore's own release workflow, refused by Kyverno alone for its signer and by the native policy for its registry |
 | Every image a pod uses meets the same bar, not only its containers | beside the signed image, an init container nobody signed, an image nobody signed mounted as a volume, and one from another registry, each refused; an ephemeral container added to the running pod the way `kubectl debug` adds one, refused with an image nobody signed or from another registry, admitted with the signed image (the control), and refused with Kyverno at zero ([ADR 6](docs/decisions/0006-every-image-a-pod-uses.md)) |
 | A verified image cannot be swapped under its tag | the signed image referenced by tag refused |
@@ -92,7 +93,7 @@ flowchart LR
 ```
 
 - **Publish** (`.github/workflows/publish.yml`): eight demo images, built for amd64 and arm64. `app` is signed with the workflow's own identity and gets three signed attestations: SLSA v1 provenance written in the job, a CycloneDX SBOM from Syft, and a Trivy scan. The other seven each miss something: `unsigned` is pushed and never signed; `vulnerable` has a critical finding; `no-provenance`, `no-sbom` and `no-scan` each lack the attestation they are named for; `unreadable` and `stripped` carry a signed scan with no operating system packages in it. The scan is re-run daily.
-- **Verification** (`policies/verify-images.yaml`): one Kyverno ImageValidatingPolicy, `failurePolicy: Fail`, bound to namespaces labelled `supply-chain.heyvaldemar.com/verified`. One exact signer; the provenance must name this repository; the scan must contain an operating system's packages and no critical finding.
+- **Verification** (`policies/verify-images.yaml`): one Kyverno ImageValidatingPolicy, `failurePolicy: Fail`, bound to namespaces labelled `supply-chain.heyvaldemar.com/verified`. One exact signer; the provenance must name this repository; the scan must list an operating system's packages and no critical finding.
 - **The floor** (`policies/registry-allowlist.yaml`): a ValidatingAdmissionPolicy the API server evaluates itself. Images come from this repository's registry path, by digest.
 - **Kyverno** (`scripts/install-kyverno.sh`, `kyverno/`): the chart pinned by version, every image it runs pinned by digest.
 
@@ -113,7 +114,7 @@ Nothing in a cloud. The cluster is kind on one machine; the images live in GitHu
 
 ## What it does not do
 
-The [threat model](docs/threat-model.md) lists every threat with its control and check, five findings from the build, and what is not covered: a scan is only as fresh as the last publish run; the provenance is written by the job that builds, which makes it Build L1 by SLSA v1.0's text; a running pod is not re-checked when its image's scan turns critical; the registry is on the admission path.
+The [threat model](docs/threat-model.md) lists every threat with its control and check, six findings from the build, and what is not covered: a scan is only as fresh as the last publish run, and reads one of the image's two platforms; the provenance is written by the job that builds, which makes it Build L1 by SLSA v1.0's text; a running pod is not re-checked when its image's scan turns critical; the registry is on the admission path.
 
 The [Cyber Resilience Act mapping](docs/cyber-resilience-act.md) takes each control to the clause of Regulation (EU) 2024/2847 it produces evidence for, Article 13(5)'s due diligence on third-party components first, and says what each leaves out: the 24-hour reporting that applies since 11 September 2026, the support period and the conformity assessment are processes, and no pipeline carries them.
 

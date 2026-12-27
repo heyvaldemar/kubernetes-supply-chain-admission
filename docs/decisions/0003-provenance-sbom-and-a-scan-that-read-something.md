@@ -58,3 +58,25 @@ What stands is narrower than the section above: Trivy has said it does not plan 
 The consequences above say a scan that read nothing is refused. The policy refuses more than that. It requires a result of class `os-pkgs` (`policies/verify-images.yaml`), so a scan in which OS packages were not scanned is refused, whatever else it found.
 
 In a review comment on the docs note proposed in [aquasecurity/trivy#11705](https://github.com/aquasecurity/trivy/pull/11705#discussion_r4975293250), DmitriyLewen wrote on 2026-12-18 that "when the OS is not detected, Trivy still scans language packages, secrets, etc." and that "it's the OS packages that are skipped". A scan of such an image can carry results of other classes and is refused all the same. A scan with no results at all, as the first demo image's had on busybox (see the threat model), is one case of it. The line in the consequences and the title of this record are left as written. The requirement is unchanged: what the policy needs read is the OS packages, not the whole image.
+
+## 2026-12-27: a result with no packages in it
+
+The section of 2026-12-20 above says a scan in which OS packages were not scanned is refused. In one case it was admitted. The policy required a result of class `os-pkgs` and did not look inside it, and Trivy can write that result with nothing in it.
+
+`images/stripped` is that case: the app's Alpine with `/lib/apk/db` deleted. Trivy exits 0 on it, with `--exit-code 1 --severity CRITICAL` too. The report names Alpine in `Metadata.OS` and has one result of class `os-pkgs`, with no `Packages` in it. Trivy logs a warning that no OS package was detected, `--quiet` silences it, the publish workflow scans with `--quiet`, and the JSON report does not carry it. Checked on Trivy 0.75.0, which the publish workflow pins, and on 0.77.0.
+
+[Run 52129211205](https://github.com/heyvaldemar/kubernetes-supply-chain-admission/actions/runs/52129211205) ran the published image against the policy as it was, on the branch of this fix:
+
+```text
+FAIL  stripped: expected a refusal saying 'every image carries a signed scan that read its operating system's packages and found nothing critical', got: pod/stripped created (server dry run)
+```
+
+The run sends every pod it expects refused as a server-side dry run, which goes through the same admission. `images/unreadable`, busybox, was refused in the same run: Trivy detects no operating system in it and reports no results, which is the case this record began with.
+
+The policy now requires packages in that result: `t.Class == 'os-pkgs' && has(t.Packages) && size(t.Packages) > 0`. Both images are published every day, signed and attested like the demo image, and the e2e run requires both refused beside the demo image admitted. `scripts/validate.sh` fails on a scan rule that does not count the packages, and a plant restores the old one.
+
+The check this record offered in [discussion #11403](https://github.com/aquasecurity/trivy/discussions/11403), and the note it became in Trivy's documentation ([aquasecurity/trivy#11705](https://github.com/aquasecurity/trivy/pull/11705), merged on 2026-12-23), have the same gap. They name `Metadata.OS` and a result of class `os-pkgs`, and a report on `images/stripped` has both.
+
+Two limits stay, and the threat model lists them: the rule trusts the image's own package database, so one with entries taken out still passes, and the scan reads one of the image's two platforms.
+
+For a customer: a scan that names the system but lists nothing installed on it is treated as no scan, and the software does not start.
