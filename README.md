@@ -79,7 +79,7 @@ cosign verify-attestation --type slsaprovenance1 ghcr.io/heyvaldemar/kubernetes-
 ```mermaid
 flowchart LR
   subgraph build[publish workflow on main, daily]
-    b[build app, unsigned, vulnerable] --> s[cosign sign: keyless, GitHub OIDC]
+    b[build the demo images] --> s[cosign sign: keyless, GitHub OIDC]
     s --> a[attest: SLSA provenance, CycloneDX SBOM, Trivy scan]
   end
   a -->|push| reg[(ghcr.io)]
@@ -91,7 +91,7 @@ flowchart LR
   kyv -.->|inclusion proof checked offline, key from the Sigstore TUF root| rekor
 ```
 
-- **Publish** (`.github/workflows/publish.yml`): three demo images, built for amd64 and arm64. `app` and `vulnerable` are signed with the workflow's own identity, and each gets three signed attestations: SLSA v1 provenance written in the job, a CycloneDX SBOM from Syft, and a Trivy scan. `unsigned` is pushed and never signed. The scan is re-run daily.
+- **Publish** (`.github/workflows/publish.yml`): eight demo images, built for amd64 and arm64. `app` is signed with the workflow's own identity and gets three signed attestations: SLSA v1 provenance written in the job, a CycloneDX SBOM from Syft, and a Trivy scan. The other seven each miss something: `unsigned` is pushed and never signed; `vulnerable` has a critical finding; `no-provenance`, `no-sbom` and `no-scan` each lack the attestation they are named for; `unreadable` and `stripped` carry a signed scan with no operating system packages in it. The scan is re-run daily.
 - **Verification** (`policies/verify-images.yaml`): one Kyverno ImageValidatingPolicy, `failurePolicy: Fail`, bound to namespaces labelled `supply-chain.heyvaldemar.com/verified`. One exact signer; the provenance must name this repository; the scan must contain an operating system's packages and no critical finding.
 - **The floor** (`policies/registry-allowlist.yaml`): a ValidatingAdmissionPolicy the API server evaluates itself. Images come from this repository's registry path, by digest.
 - **Kyverno** (`scripts/install-kyverno.sh`, `kyverno/`): the chart pinned by version, every image it runs pinned by digest.
@@ -120,7 +120,7 @@ The [Cyber Resilience Act mapping](docs/cyber-resilience-act.md) takes each cont
 ## Repository
 
 ```text
-images/               the three demo images: app, unsigned, vulnerable
+images/               the demo images: app, and the ones that must be refused
 .github/workflows/    publish (build, sign, attest), e2e, verify, scorecard
 policies/             the Kyverno image policy and the native registry allowlist
 manifests/            the verified namespace
