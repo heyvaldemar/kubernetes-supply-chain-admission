@@ -54,6 +54,13 @@ jobs:
           COMMIT: ${{ github.sha }}
         run: python3 scripts/wait-for-publish.py "$COMMIT"
 
+      - name: Proof on a branch, reverted next
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          python3 scripts/wait-for-publish.py 8f9092b11050cb14fc02bb23116a80cb841a027f
+          python3 scripts/wait-for-publish.py d741ca979216653d88ebc6c8318206538af676b2
+
       - name: Verify the published images without a cluster
         run: ./scripts/verify-published.sh
 
