@@ -7,6 +7,7 @@ All notable changes to this project are documented here. The format follows [Kee
 ### Fixed
 
 - The e2e no longer reads the registry while a publish run writes it. A push that changes the images starts both at the same second, and until the publish run drops the older bundles an image carries two of a kind, which the e2e fails on: run 52127984873 did, on its first attempt. Every e2e run now waits until no publish run is going (`scripts/wait-for-publish.py`, 15 minutes at most). On a push to main, a publish run of the same commit that did not succeed fails the e2e, so a red publish run never leaves a green one. The check for one bundle of each kind is unchanged. A publish run that starts after the wait is not seen.
+- The README and the threat model's explanation for a customer said the cluster asks for a scan from the last day. The publish workflow renews the scan every day, and the policy does not read its date, as the threat model's residual risks already said; both now say so. The same sentence in ADR 3 is left as written. The README's introduction also said that with Kyverno down a native policy holds the registry line; since 1.1.0 the API server refuses every new pod in the verified namespace (ADR 5).
 
 ## [1.2.0] - 2026-12-27
 
