@@ -11,7 +11,7 @@ Every line of the README's "What is proven, and how" is a check that runs in CI:
 - Read the decision record that covers it, under `docs/decisions/`, and `docs/threat-model.md`. A change that alters a decision amends that record or adds one, in the same format, ending with how the choice is explained to a customer, and lists it in `docs/decisions/README.md`.
 - A change to what is admitted or refused updates the threat model's table in the same commit: the threat, the control, and the check that is its evidence.
 - The signer identity, the registry path and the namespace label are written in more than one file (the policies, `manifests/namespace.yaml`, `scripts/verify-published.sh`, `tests/e2e/run.sh`, the plants, the README). Find every copy before changing one. A different signer is a policy change (ADR 2).
-- `make check` runs the static checks and shows each one its planted violation (`tests/static/plants.tsv`). It must stay all caught, none missed, none stale. `python3 scripts/referrers.py selftest` runs the bundle selection rule on planted data, and `python3 scripts/wait-for-publish.py selftest` the e2e's wait for the publish run.
+- `make check` runs the static checks and shows each one its planted violation (`tests/static/plants.tsv`). It must stay all caught, none missed, none stale. `python3 scripts/referrers.py selftest` runs the bundle selection rule on planted data, and `python3 scripts/wait-for-publish.py selftest` the e2e's wait for publish runs.
 
 ## A check is trusted only after it has failed
 
@@ -28,7 +28,7 @@ gh workflow run verify.yml --ref <branch>
 
 A pull request to main runs both. `scripts/status.py` reads e2e runs on main only, so a branch run never moves the badges.
 
-The e2e reads the images that main's publish run pushed last, so a change under `images/` or to `.github/workflows/publish.yml` cannot be proved on a branch. It is proved when it merges: the e2e that push starts waits for the publish run of the same commit (`scripts/wait-for-publish.py`) and fails if that run did not succeed. Only a push to main waits, so start no other e2e run while a publish run is going.
+The e2e reads the images that main's publish run pushed last, so a change under `images/` or to `.github/workflows/publish.yml` cannot be proved on a branch. It is proved when it merges: every e2e run first waits until no publish run is going (`scripts/wait-for-publish.py`), and the one that push starts fails if the publish run of the same commit did not succeed.
 
 A Kyverno upgrade is a risky change. The threat model's findings that name Kyverno 1.19.1, and `repro/attestation-order`, describe that version's behaviour: check each against the new one.
 

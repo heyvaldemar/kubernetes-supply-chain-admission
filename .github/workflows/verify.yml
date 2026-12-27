@@ -51,7 +51,7 @@ jobs:
       - name: One Sigstore bundle of each kind, the rule on planted data
         run: python3 scripts/referrers.py selftest
 
-      - name: The e2e's wait for the publish run, on planted run lists
+      - name: The e2e's wait for publish runs, on planted run lists
         run: python3 scripts/wait-for-publish.py selftest
 
   freshness:

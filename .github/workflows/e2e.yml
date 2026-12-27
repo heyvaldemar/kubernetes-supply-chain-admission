@@ -28,7 +28,7 @@ jobs:
     timeout-minutes: 30
     permissions:
       contents: read
-      # Read the publish run this push started.
+      # List the publish runs.
       actions: read
     steps:
       - name: Checkout
@@ -44,15 +44,14 @@ jobs:
         with:
           cosign-release: v3.1.6
 
-      # A push that changes the images starts the publish run at the same
-      # second. Reading the registry while it signs finds two bundles of a
-      # kind. A publish run that failed fails this step.
-      - name: Wait for the publish run this push started
-        if: github.event_name == 'push'
+      # Reading the registry while a publish run signs finds two bundles of a
+      # kind. A push may have started one itself, at the same second: its
+      # commit is passed, and that run must have succeeded.
+      - name: Wait until no publish run is going
         env:
           GH_TOKEN: ${{ github.token }}
-          COMMIT: ${{ github.sha }}
-        run: python3 scripts/wait-for-publish.py "$COMMIT"
+          COMMIT: ${{ github.event_name == 'push' && github.sha || '' }}
+        run: python3 scripts/wait-for-publish.py wait ${COMMIT:+"$COMMIT"}
 
       - name: Verify the published images without a cluster
         run: ./scripts/verify-published.sh
